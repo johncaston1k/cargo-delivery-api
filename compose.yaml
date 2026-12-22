@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cargo
+      POSTGRES_DB: cargo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_demo}
+    volumes:
+      - cargo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cargo -d cargo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://cargo:${DB_PASSWORD:-local_demo}@db:5432/cargo
+    depends_on:
+      db:
+        condition: service_healthy
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+volumes:
+  cargo_data:
